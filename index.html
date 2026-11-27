@@ -246,16 +246,23 @@
 	  }
 
 	// Finalize labels and colors
-	  for (const dev of devicesById.values()) {
-		const sortedHosts = [...dev.hostnames].sort((a, b) => {
-		  const aIsNs1 = a.startsWith('ns1.');
-		  const bIsNs1 = b.startsWith('ns1.');
-		  if (aIsNs1 !== bIsNs1) return aIsNs1 ? 1 : -1;
-		  return a.length - b.length || a.localeCompare(b);
-		});
-		dev.label = sortedHosts[0] || [...dev.ips][0] || dev.id;
-		dev.color = computeNodeColor(dev);
-	  }
+      for (const dev of devicesById.values()) {
+        // 1. If this device administers zones, use its highest-authority (shallowest) zone name
+        const primaryZone = [...dev.adminZones.entries()]
+          .sort((a, b) => a[1] - b[1] || a[0].length - b[0].length)[0]?.[0];
+
+        // 2. Otherwise pick the shortest hostname (deprioritizing ns1.* only on ties)
+        const sortedHosts = [...dev.hostnames].sort((a, b) => {
+          if (a.length !== b.length) return a.length - b.length;
+          const aIsNs1 = a.startsWith('ns1.');
+          const bIsNs1 = b.startsWith('ns1.');
+          if (aIsNs1 !== bIsNs1) return aIsNs1 ? 1 : -1;
+          return a.localeCompare(b);
+        });
+
+        dev.label = primaryZone || sortedHosts[0] || [...dev.ips][0] || dev.id;
+        dev.color = computeNodeColor(dev);
+      }
 
 	  // Map each zone name to its authoritative DeviceNode ID
 	  /** @type {Map<string, string>} */
