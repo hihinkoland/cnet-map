@@ -1,13 +1,26 @@
 // @ts-check
 
 /**
+ * @typedef {Object} ZoneMeta
+ * @property {string} zone
+ * @property {number} depth
+ * @property {boolean} axfrSucceeded
+ * @property {string | null} respondingIp
+ * @property {string | null} soaMname
+ * @property {number | null} soaSerial
+ * @property {number} recordCount
+ */
+
+/**
  * @typedef {Object} DeviceNode
  * @property {string} id
  * @property {string} label
+ * @property {string | null} primaryZone
  * @property {string | null} mac
  * @property {Set<string>} ips
  * @property {Set<string>} hostnames
- * @property {Map<string, number>} adminZones
+ * @property {Set<string>} ptrHostnames
+ * @property {Map<string, ZoneMeta>} adminZones
  * @property {string} color
  * @property {number} [x]
  * @property {number} [y]
@@ -40,7 +53,6 @@ const COLORS = {
 	UNREACHABLE: '#757575' // Gray
 };
 
-// these values need modifier multipliers
 /** @type {DeviceInfoConfig<number>} */
 const SIZES = {
 	ROOT: 7,
@@ -76,6 +88,33 @@ function normIp(ip) {
 }
 
 /**
+ * Convert an in-addr.arpa or ip6.arpa PTR owner name back into a normalized IP string.
+ * @param {string} ptrKey
+ * @returns {string | null}
+ */
+function ptrKeyToIp(ptrKey) {
+	const clean = normFqdn(ptrKey);
+	if (clean.endsWith('.in-addr.arpa')) {
+		const octets = clean.slice(0, -'.in-addr.arpa'.length).split('.');
+		if (octets.length === 4) return octets.reverse().join('.');
+	} else if (clean.endsWith('.ip6.arpa')) {
+		const nibbles = clean.slice(0, -'.ip6.arpa'.length).split('.').reverse();
+		if (nibbles.length === 32) {
+			const groups = [];
+			for (let i = 0; i < 32; i += 4) {
+				groups.push(nibbles.slice(i, i + 4).join(''));
+			}
+			try {
+				return new URL(`http://[${groups.join(':')}]`).hostname.slice(1, -1);
+			} catch {
+				return groups.join(':');
+			}
+		}
+	}
+	return null;
+}
+
+/**
  * @template T
  * @param {DeviceNode} dev
  * @param {DeviceInfoConfig<T>} cdata
@@ -86,7 +125,7 @@ function computeNodeProperty(dev, cdata) {
 	if (dev.adminZones.size === 0) return cdata.DEVICE;
 
 	// Highest authority (smallest depth: 1 = root, 2 = 2LD, 3 = 3LD, 4+ = 4LD+)
-	const minDepth = Math.min(...dev.adminZones.values());
+	const minDepth = Math.min(...[...dev.adminZones.values()].map(z => z.depth));
 	if (minDepth === 1) return cdata.ROOT;
 	if (minDepth === 2) return cdata.TLD2;
 	if (minDepth === 3) return cdata.TLD3;
@@ -101,30 +140,98 @@ function computeNodeProperty(dev, cdata) {
  * @returns {T}
  */
 function computeLinkProperty(link, defaultValue, compdata) {
-	// Use source node's color for delegations, and a lighter gray for member links
 	if (link.kind === 'delegation' && link.source && typeof link.source === 'object') {
 		return computeNodeProperty(link.source, compdata);
-	} else {
-		return defaultValue;
 	}
+	return defaultValue;
 }
 
 const getLinkDistanceFunc = (/** @type {number} */ baseDistance) => (/** @type {DeviceLink} */ link) => {
 	let multiplier = computeLinkProperty(link, 1, LINK_LENGTH);
 
-	console.log('link', link, 'baseDistance', baseDistance, 'multiplier', multiplier);
+	if (
+		link.kind === 'delegation' &&
+		link.source && typeof link.source === 'object' &&
+		link.target && typeof link.target === 'object'
+	) {
+		const sourceZone = link.source.primaryZone || link.source.label;
+		const targetZone = link.target.primaryZone || link.target.label;
 
-	// check if origin zone is this zones primary zone, if not, double the distance
-	if (link.source && typeof link.source === 'object' && link.target && typeof link.target === 'object') {
-		const sourceNode = link.source;
-		const targetNode = link.target;
-
-		if (targetNode.label.endsWith(sourceNode.label)) {
-			multiplier *= 1;
+		// Double distance if this delegation crosses into a different parent registrar
+		if (sourceZone && targetZone && !targetZone.endsWith(`.${sourceZone}`)) {
+			multiplier *= 2;
 		}
 	}
 
 	return baseDistance * multiplier;
+};
+
+/**
+ * Rank zones on a device to determine which one it prefers.
+ * Zones with AXFR/SOA data are preferred over zones without records,
+ * but zones without records still remain valid fallback candidates.
+ * @param {DeviceNode} dev
+ * @returns {ZoneMeta | null}
+ */
+function getPreferredZone(dev) {
+	const zones = [...dev.adminZones.values()];
+	if (zones.length === 0) return null;
+
+	const ptrList = [...dev.ptrHostnames];
+
+	zones.sort((a, b) => {
+		// 1. Highest authority (shallowest depth)
+		if (a.depth !== b.depth) return a.depth - b.depth;
+
+		// 2. Prefer zones that actually returned records / SOA over ones that did not
+		const aHasData = a.axfrSucceeded || Boolean(a.soaMname);
+		const bHasData = b.axfrSucceeded || Boolean(b.soaMname);
+		if (aHasData !== bHasData) return aHasData ? -1 : 1;
+
+		// 3. Self-consistent SOA mname (e.g., soa_mname = ns1.guy.pro.muppet -> prefers guy.pro.muppet)
+		const aMnameMatches = a.soaMname ? (a.soaMname === a.zone || a.soaMname.endsWith(`.${a.zone}`)) : false;
+		const bMnameMatches = b.soaMname ? (b.soaMname === b.zone || b.soaMname.endsWith(`.${b.zone}`)) : false;
+		if (aMnameMatches !== bMnameMatches) return aMnameMatches ? -1 : 1;
+
+		// 4. PTR hostname suffix matches zone
+		const aPtrMatches = ptrList.some(p => p === a.zone || p.endsWith(`.${a.zone}`));
+		const bPtrMatches = ptrList.some(p => p === b.zone || p.endsWith(`.${b.zone}`));
+		if (aPtrMatches !== bPtrMatches) return aPtrMatches ? -1 : 1;
+
+		// 5. Higher SOA serial (more actively maintained)
+		const aSerial = a.soaSerial ?? -1;
+		const bSerial = b.soaSerial ?? -1;
+		if (aSerial !== bSerial) return bSerial - aSerial;
+
+		// 6. More records configured
+		if (a.recordCount !== b.recordCount) return b.recordCount - a.recordCount;
+
+		// 7. Shortest zone name, then lexicographical
+		if (a.zone.length !== b.zone.length) return a.zone.length - b.zone.length;
+		return a.zone.localeCompare(b.zone);
+	});
+
+	return zones[0];
+}
+
+/**
+ * Pick best non-zone hostname: deprioritize ns1.* ns2.*, then shortest name.
+ * @param {Iterable<string>} hostnames
+ * @returns {string | null}
+ */
+function getPreferredHostname(hostnames) {
+	const list = [...hostnames];
+	if (list.length === 0) return null;
+
+	list.sort((a, b) => {
+		const aIsNs = /^ns\d*\./.test(a);
+		const bIsNs = /^ns\d*\./.test(b);
+		if (aIsNs !== bIsNs) return aIsNs ? 1 : -1;
+		if (a.length !== b.length) return a.length - b.length;
+		return a.localeCompare(b);
+	});
+
+	return list[0];
 }
 
 /** @param {NetworkDataFile} raw */
@@ -145,6 +252,8 @@ function buildGraph(raw) {
 	const rawDelegations = [];
 	/** @type {Array<{ zoneName: string, host: string, ip: string }>} */
 	const hostIpLinks = [];
+	/** @type {Array<{ ip: string, targetHost: string }>} */
+	const ptrRecords = [];
 
 	/**
 	 * @param {string | null} mac
@@ -158,9 +267,11 @@ function buildGraph(raw) {
 			dev = {
 				id,
 				label: fallbackKey,
+				primaryZone: null,
 				mac,
 				ips: new Set(),
 				hostnames: new Set(),
+				ptrHostnames: new Set(),
 				adminZones: new Map(),
 				color: COLORS.UNREACHABLE
 			};
@@ -177,21 +288,43 @@ function buildGraph(raw) {
 		if (!zoneNode) return;
 		const zoneName = normFqdn(zoneNode.zone);
 		const nsHost = normFqdn(zoneNode.dns);
+		const respondingIp = zoneNode.responding_ip ? normIp(zoneNode.responding_ip) : null;
 		const zoneIps = (zoneNode.ips || []).map(normIp).filter(Boolean);
+		const axfrSucceeded = Array.isArray(zoneNode.records);
 
-		// Determine MAC for this zone's authoritative nameserver
-		const foundMac = zoneIps.map(ip => ipToMac.get(ip)).find(Boolean) || null;
-		const nsDev = getOrCreateDevice(foundMac, nsHost || zoneIps[0] || zoneName);
+		// Prefer the IP that actually answered when resolving the device's MAC
+		const orderedIps = respondingIp
+			? [respondingIp, ...zoneIps.filter(ip => ip !== respondingIp)]
+			: zoneIps;
+
+		const foundMac = orderedIps.map(ip => ipToMac.get(ip)).find(Boolean) || null;
+		const nsDev = getOrCreateDevice(foundMac, nsHost || orderedIps[0] || zoneName);
 
 		if (nsHost) {
 			nsDev.hostnames.add(nsHost);
 			hostnameToDeviceId.set(nsHost, nsDev.id);
 		}
-		for (const ip of zoneIps) {
+		for (const ip of orderedIps) {
 			nsDev.ips.add(ip);
 			ipToDeviceId.set(ip, nsDev.id);
 		}
-		nsDev.adminZones.set(zoneName, depth);
+
+		// Always register the zone in adminZones (preserving original colors/links),
+		// but don't overwrite an entry that already has records/SOA with one that doesn't.
+		const existingMeta = nsDev.adminZones.get(zoneName);
+		const incomingMeta = {
+			zone: zoneName,
+			depth,
+			axfrSucceeded,
+			respondingIp,
+			soaMname: zoneNode.soa_mname ? normFqdn(zoneNode.soa_mname) : null,
+			soaSerial: typeof zoneNode.soa_serial === 'number' ? zoneNode.soa_serial : null,
+			recordCount: zoneNode.records?.length ?? 0
+		};
+
+		if (!existingMeta || (!existingMeta.axfrSucceeded && incomingMeta.axfrSucceeded) || depth < existingMeta.depth) {
+			nsDev.adminZones.set(zoneName, incomingMeta);
+		}
 
 		// Scan DNS records inside this zone
 		for (const rec of zoneNode.records || []) {
@@ -208,6 +341,11 @@ function buildGraph(raw) {
 					targetNsHost: normFqdn(val),
 					targetZone: key
 				});
+			} else if (rtype === 'PTR') {
+				const ptrIp = ptrKeyToIp(key);
+				if (ptrIp) {
+					ptrRecords.push({ ip: ptrIp, targetHost: normFqdn(val) });
+				}
 			}
 		}
 
@@ -221,7 +359,6 @@ function buildGraph(raw) {
 	// Second pass: register non-NS hosts from A/AAAA records & deduplicate by MAC
 	for (const { host, ip } of hostIpLinks) {
 		const mac = ipToMac.get(ip) || null;
-		// If this IP or hostname already belongs to an NS device, attach to it
 		const existingId = (mac && `mac:${mac}`) || ipToDeviceId.get(ip) || hostnameToDeviceId.get(host);
 		const dev = existingId && devicesById.has(existingId)
 			? /** @type {DeviceNode} */ (devicesById.get(existingId))
@@ -237,26 +374,28 @@ function buildGraph(raw) {
 		}
 	}
 
-	// Finalize labels and colors
+	// Attach PTR reverse hostnames to matching devices
+	for (const { ip, targetHost } of ptrRecords) {
+		const mac = ipToMac.get(ip);
+		const devId = (mac && `mac:${mac}`) || ipToDeviceId.get(ip);
+		const dev = devId ? devicesById.get(devId) : undefined;
+		if (dev && targetHost) {
+			dev.ptrHostnames.add(targetHost);
+			dev.hostnames.add(targetHost);
+		}
+	}
+
+	// Finalize primaryZone, labels, and colors
 	for (const dev of devicesById.values()) {
-		// 1. If this device administers zones, use its highest-authority (shallowest) zone name
-		const primaryZone = [...dev.adminZones.entries()]
-			.sort((a, b) => a[1] - b[1] || a[0].length - b[0].length)[0]?.[0];
+		const preferredZoneMeta = getPreferredZone(dev);
+		dev.primaryZone = preferredZoneMeta?.zone ?? null;
 
-		// 2. Otherwise pick the shortest hostname (deprioritizing ns1.* only on ties)
-		const sortedHosts = [...dev.hostnames].sort((a, b) => {
-			if (a.length !== b.length) return a.length - b.length;
-			const aIsNs1 = a.startsWith('ns1.');
-			const bIsNs1 = b.startsWith('ns1.');
-			if (aIsNs1 !== bIsNs1) return aIsNs1 ? 1 : -1;
-			return a.localeCompare(b);
-		});
-
-		dev.label = primaryZone || sortedHosts[0] || [...dev.ips][0] || dev.id;
+		const preferredHost = getPreferredHostname(dev.hostnames);
+		dev.label = dev.primaryZone || preferredHost || [...dev.ips][0] || dev.id;
 		dev.color = computeNodeProperty(dev, COLORS);
 	}
 
-	// Map each zone name to its authoritative DeviceNode ID
+	// Map each zone name to its DeviceNode ID
 	/** @type {Map<string, string>} */
 	const zoneToDeviceId = new Map();
 	for (const dev of devicesById.values()) {
@@ -265,9 +404,7 @@ function buildGraph(raw) {
 		}
 	}
 
-	// Build links:
-	// 1) Parent zone NS -> Child zone NS (delegations)
-	// 2) Zone NS -> Member devices within that zone
+	// Build links
 	/** @type {Map<string, { source: string, target: string, kind: 'delegation' | 'member' }>} */
 	const linkMap = new Map();
 
@@ -364,9 +501,18 @@ fetch('./afxr_muppet.json')
 			nodeInfoBody.replaceChildren();
 
 			if (node.adminZones.size > 0) {
-				const zones = [...node.adminZones.entries()]
-					.sort((a, b) => a[1] - b[1])
-					.map(([z, depth]) => `${z}. (L${depth})`);
+				const zones = [...node.adminZones.values()]
+					.sort((a, b) => (a.zone === node.primaryZone ? -1 : b.zone === node.primaryZone ? 1 : a.depth - b.depth))
+					.map(z => {
+						const star = z.zone === node.primaryZone ? '★ ' : '';
+						const meta = [
+							`L${z.depth}`,
+							z.axfrSucceeded ? `${z.recordCount} rec` : 'no AXFR',
+							z.soaSerial !== null ? `serial ${z.soaSerial}` : null,
+							z.soaMname ? `mname ${z.soaMname}` : null
+						].filter(Boolean).join(', ');
+						return `${star}${z.zone}. (${meta})`;
+					});
 				appendSection(nodeInfoBody, 'Admin of Zone(s)', zones);
 			} else {
 				appendSection(nodeInfoBody, 'Role', ['Host / Client Device']);
@@ -374,11 +520,20 @@ fetch('./afxr_muppet.json')
 
 			appendSection(nodeInfoBody, 'MAC Address', [node.mac || 'Unreachable (No MAC)']);
 
+			if (node.ptrHostnames.size > 0) {
+				appendSection(nodeInfoBody, 'Reverse PTR', [...node.ptrHostnames]);
+			}
 			if (node.hostnames.size > 0) {
 				appendSection(nodeInfoBody, 'Hostnames', [...node.hostnames]);
 			}
 			if (node.ips.size > 0) {
-				appendSection(nodeInfoBody, 'IP Addresses', [...node.ips]);
+				const sortedIps = [...node.ips].sort((a, b) => {
+					const aV6 = a.includes(':');
+					const bV6 = b.includes(':');
+					if (aV6 !== bV6) return aV6 ? 1 : -1;
+					return a.localeCompare(b);
+				});
+				appendSection(nodeInfoBody, `IP Addresses (${sortedIps.length})`, sortedIps);
 			}
 
 			nodeInfo.hidden = false;
@@ -443,28 +598,28 @@ fetch('./afxr_muppet.json')
 
 		repelInput.addEventListener('input', e => {
 			const val = Number(/** @type {HTMLInputElement} */(e.target).value);
-		/** @type {HTMLElement} */ (document.getElementById('repelVal')).textContent = `-${val}`;
+			/** @type {HTMLElement} */ (document.getElementById('repelVal')).textContent = `-${val}`;
 			Graph.d3Force('charge')?.strength(-val);
 			Graph.d3ReheatSimulation();
 		});
 
 		linkStrengthInput.addEventListener('input', e => {
 			const val = Number(/** @type {HTMLInputElement} */(e.target).value);
-		/** @type {HTMLElement} */ (document.getElementById('linkStrengthVal')).textContent = String(val);
+			/** @type {HTMLElement} */ (document.getElementById('linkStrengthVal')).textContent = String(val);
 			Graph.d3Force('link')?.strength(val);
 			Graph.d3ReheatSimulation();
 		});
 
 		distanceInput.addEventListener('input', e => {
 			const val = Number(/** @type {HTMLInputElement} */(e.target).value);
-		/** @type {HTMLElement} */ (document.getElementById('distVal')).textContent = String(val);
+			/** @type {HTMLElement} */ (document.getElementById('distVal')).textContent = String(val);
 			Graph.d3Force('link')?.distance(getLinkDistanceFunc(val));
 			Graph.d3ReheatSimulation();
 		});
 
 		centerInput.addEventListener('input', e => {
 			const val = Number(/** @type {HTMLInputElement} */(e.target).value);
-		/** @type {HTMLElement} */ (document.getElementById('centerVal')).textContent = String(val);
+			/** @type {HTMLElement} */ (document.getElementById('centerVal')).textContent = String(val);
 			Graph.d3Force('x', d3.forceX(0).strength(val));
 			Graph.d3Force('y', d3.forceY(0).strength(val));
 			Graph.d3ReheatSimulation();
