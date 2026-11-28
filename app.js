@@ -13,6 +13,24 @@
  * @property {number} [y]
  */
 
+/**
+ * @typedef {import('./types/force-graph').LinkObject<DeviceNode> & {
+ *   kind: 'delegation' | 'member'
+ * }} DeviceLink
+ */
+
+/**
+ * @template T
+ * @typedef {Object} DeviceInfoConfig
+ * @property {T} ROOT
+ * @property {T} TLD2
+ * @property {T} TLD3
+ * @property {T} TLD4_PLUS
+ * @property {T} DEVICE
+ * @property {T} UNREACHABLE
+ */
+
+/** @type {DeviceInfoConfig<string>} */
 const COLORS = {
 	ROOT: '#ff2222',       // Red
 	TLD2: '#facc15',       // Yellow
@@ -20,6 +38,27 @@ const COLORS = {
 	TLD4_PLUS: '#14b8a6',  // Turquoise
 	DEVICE: '#a855f7',     // Purple
 	UNREACHABLE: '#757575' // Gray
+};
+
+// these values need modifier multipliers
+/** @type {DeviceInfoConfig<number>} */
+const SIZES = {
+	ROOT: 7,
+	TLD2: 5.5,
+	TLD3: 4,
+	TLD4_PLUS: 3.5,
+	DEVICE: 3,
+	UNREACHABLE: 2.5
+};
+
+/** @type {DeviceInfoConfig<number>} */
+const LINK_LENGTH = {
+	ROOT: 3,
+	TLD2: 1.5,
+	TLD3: 0.75,
+	TLD4_PLUS: 0.75,
+	DEVICE: 1.0,
+	UNREACHABLE: 1.0
 };
 
 const LABEL_COMPACT_SCALE = 1.4;
@@ -36,17 +75,56 @@ function normIp(ip) {
 	return String(ip || '').trim().toLowerCase();
 }
 
-/** @param {DeviceNode} dev */
-function computeNodeColor(dev) {
-	if (!dev.mac) return COLORS.UNREACHABLE;
-	if (dev.adminZones.size === 0) return COLORS.DEVICE;
+/**
+ * @template T
+ * @param {DeviceNode} dev
+ * @param {DeviceInfoConfig<T>} cdata
+ * @returns {T}
+ */
+function computeNodeProperty(dev, cdata) {
+	if (!dev.mac) return cdata.UNREACHABLE;
+	if (dev.adminZones.size === 0) return cdata.DEVICE;
 
 	// Highest authority (smallest depth: 1 = root, 2 = 2LD, 3 = 3LD, 4+ = 4LD+)
 	const minDepth = Math.min(...dev.adminZones.values());
-	if (minDepth === 1) return COLORS.ROOT;
-	if (minDepth === 2) return COLORS.TLD2;
-	if (minDepth === 3) return COLORS.TLD3;
-	return COLORS.TLD4_PLUS;
+	if (minDepth === 1) return cdata.ROOT;
+	if (minDepth === 2) return cdata.TLD2;
+	if (minDepth === 3) return cdata.TLD3;
+	return cdata.TLD4_PLUS;
+}
+
+/**
+ * @template T
+ * @param {DeviceLink} link
+ * @param {T} defaultValue
+ * @param {DeviceInfoConfig<T>} compdata
+ * @returns {T}
+ */
+function computeLinkProperty(link, defaultValue, compdata) {
+	// Use source node's color for delegations, and a lighter gray for member links
+	if (link.kind === 'delegation' && link.source && typeof link.source === 'object') {
+		return computeNodeProperty(link.source, compdata);
+	} else {
+		return defaultValue;
+	}
+}
+
+const getLinkDistanceFunc = (/** @type {number} */ baseDistance) => (/** @type {DeviceLink} */ link) => {
+	let multiplier = computeLinkProperty(link, 1, LINK_LENGTH);
+
+	console.log('link', link, 'baseDistance', baseDistance, 'multiplier', multiplier);
+
+	// check if origin zone is this zones primary zone, if not, double the distance
+	if (link.source && typeof link.source === 'object' && link.target && typeof link.target === 'object') {
+		const sourceNode = link.source;
+		const targetNode = link.target;
+
+		if (targetNode.label.endsWith(sourceNode.label)) {
+			multiplier *= 1;
+		}
+	}
+
+	return baseDistance * multiplier;
 }
 
 /** @param {NetworkDataFile} raw */
@@ -175,7 +253,7 @@ function buildGraph(raw) {
 		});
 
 		dev.label = primaryZone || sortedHosts[0] || [...dev.ips][0] || dev.id;
-		dev.color = computeNodeColor(dev);
+		dev.color = computeNodeProperty(dev, COLORS);
 	}
 
 	// Map each zone name to its authoritative DeviceNode ID
@@ -306,12 +384,6 @@ fetch('./afxr_muppet.json')
 			nodeInfo.hidden = false;
 		}
 
-		/**
-		 * @typedef {import('./types/force-graph').LinkObject<DeviceNode> & {
-		 *   kind: 'delegation' | 'member'
-		 * }} DeviceLink
-		 */
-
 		const el = /** @type {HTMLElement} */ (document.getElementById('graph'));
 
 		/** @type {ForceGraph<DeviceNode, DeviceLink>} */
@@ -319,14 +391,14 @@ fetch('./afxr_muppet.json')
 			.graphData({ nodes, links })
 			.backgroundColor('#1e1e1e')
 			.nodeId('id')
-			.nodeVal((/** @type {DeviceNode} */ node) => node.adminZones.size > 0 ? 2.5 : 1)
-			.linkColor(link => link.kind === 'delegation' ? 'rgba(250,204,21,0.75)' : 'rgba(220,221,222,0.45)')
-			.linkDirectionalArrowLength(link => link.kind === 'delegation' ? 7 : 4)
+			.nodeVal((node) => computeNodeProperty(node, SIZES) / 2)
+			.linkColor(link => computeLinkProperty(link, 'rgba(220,221,222,0.45)', COLORS))
+			.linkDirectionalArrowLength(link => link.kind === 'delegation' ? 5 : 3)
 			.linkDirectionalArrowRelPos(1)
 			.linkDirectionalParticles(link => link.kind === 'delegation' ? 1 : 0)
-			.linkDirectionalParticleSpeed(0.004)
-			.nodeCanvasObject((/** @type {DeviceNode} */ node, ctx, globalScale) => {
-				const radius = node.adminZones.size > 0 ? 4.5 : 3;
+			.linkDirectionalParticleSpeed(0.0015)
+			.nodeCanvasObject((node, ctx, globalScale) => {
+				const radius = computeNodeProperty(node, SIZES);
 				ctx.beginPath();
 				ctx.arc(node.x || 0, node.y || 0, radius, 0, 2 * Math.PI, false);
 				ctx.fillStyle = node.color;
@@ -341,7 +413,7 @@ fetch('./afxr_muppet.json')
 
 		Graph.d3Force('charge')?.strength(-Number(repelInput.value));
 		Graph.d3Force('link')?.strength(Number(linkStrengthInput.value));
-		Graph.d3Force('link')?.distance(Number(distanceInput.value));
+		Graph.d3Force('link')?.distance(getLinkDistanceFunc(Number(distanceInput.value)));
 		Graph.d3Force('x', d3.forceX(0).strength(Number(centerInput.value)));
 		Graph.d3Force('y', d3.forceY(0).strength(Number(centerInput.value)));
 
@@ -386,7 +458,7 @@ fetch('./afxr_muppet.json')
 		distanceInput.addEventListener('input', e => {
 			const val = Number(/** @type {HTMLInputElement} */(e.target).value);
 		/** @type {HTMLElement} */ (document.getElementById('distVal')).textContent = String(val);
-			Graph.d3Force('link')?.distance(val);
+			Graph.d3Force('link')?.distance(getLinkDistanceFunc(val));
 			Graph.d3ReheatSimulation();
 		});
 

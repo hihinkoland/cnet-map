@@ -27,6 +27,18 @@ interface ZoneNode {
 	 */
 	ips: string[];
 	/**
+	 * The IP address that responded to the query for this zone (if any).
+	 */
+    responding_ip?: string
+	/**
+	 * Name of the primary nameserver for the zone (if any).
+	 */
+    soa_mname?: string
+	/**
+	 * Serial number of the zone's SOA record (if any).
+	 */
+    soa_serial?: number
+	/**
 	 * List of DNS records for the zone (e.g. [{type: "A", key: "chat.best.muppet", value: "100.110.120.21"}]).
 	 */
 	records?: DnsRecord[];
