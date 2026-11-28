@@ -73,6 +73,7 @@ const LINK_LENGTH = {
 	DEVICE: 4.0,
 	UNREACHABLE: 2.0
 };
+const CROSS_REGISTRAR_DELEGATION_MULTIPLIER = 7.0; // Increase distance for cross-registrar delegations
 
 /** @type {DeviceInfoConfig<number>} */
 const PARTICLE_SPEED = {
@@ -197,7 +198,7 @@ const getLinkDistanceFunc = (/** @type {number} */ baseDistance) => (/** @type {
 		// Double distance if this delegation crosses into a different parent registrar
 		if (sourceZone && targetZone && !targetZone.endsWith(`.${sourceZone}`)) {
 			console.log(`Delegation from ${sourceZone} to ${targetZone} crosses registrar boundary!`);
-			multiplier *= 6;
+			multiplier *= CROSS_REGISTRAR_DELEGATION_MULTIPLIER; // Increase distance for cross-registrar delegations
 		}
 	}
 
