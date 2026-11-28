@@ -46,6 +46,10 @@ interface ZoneNode {
 	 * List of subzones for the zone (e.g. "friendly.best.muppet.")
 	 */
 	subzones?: ZoneNode[];
+	/**
+	 * Capability of the zone regarding DNS transfers. It can be 'none' (no transfer capability), 'soa' (can provide SOA record), or 'axfr' (can perform AXFR transfer).
+	 */
+	capability: 'none' | 'soa' | 'axfr';
 }
 
 interface NetworkDataFile {

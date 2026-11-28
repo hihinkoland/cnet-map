@@ -24,6 +24,7 @@
  * @property {string} color
  * @property {number} [x]
  * @property {number} [y]
+ * @property {boolean} supportsAXFR
  */
 
 /**
@@ -46,7 +47,7 @@
 /** @type {DeviceInfoConfig<string>} */
 const COLORS = {
 	ROOT: '#ff2222',       // Red
-	TLD2: '#facc15',       // Yellow
+	TLD2: '#c4a114',       // Yellow
 	TLD3: '#22c55e',       // Green
 	TLD4_PLUS: '#14b8a6',  // Turquoise
 	DEVICE: '#a855f7',     // Purple
@@ -69,10 +70,22 @@ const LINK_LENGTH = {
 	TLD2: 1.5,
 	TLD3: 0.75,
 	TLD4_PLUS: 0.75,
-	DEVICE: 1.0,
-	UNREACHABLE: 1.0
+	DEVICE: 4.0,
+	UNREACHABLE: 2.0
 };
 
+/** @type {DeviceInfoConfig<number>} */
+const PARTICLE_SPEED = {
+	ROOT: 0.002,
+	TLD2: 0.0015,
+	TLD3: 0.001,
+	TLD4_PLUS: 0.001,
+	DEVICE: 0.0005,
+	UNREACHABLE: 0.0005
+};
+
+const LABEL_XLARGE_SCALE = 4.0;
+const LABEL_NORMAL_SCALE = 3.0;
 const LABEL_COMPACT_SCALE = 1.4;
 const LABEL_HIDE_SCALE = 0.7;
 const DEFAULT_SCALE = 2.0;
@@ -133,21 +146,45 @@ function computeNodeProperty(dev, cdata) {
 }
 
 /**
+ * @param {DeviceLink} link 
+ * @returns {boolean?} True if the link is a delegation that crosses registrar boundaries (i.e., the target zone is not a subdomain of the source zone)
+ */
+function doesLinkCrossRegistrar(link) {
+	if (link.source && typeof link.source === 'object' && link.target && typeof link.target === 'object') {
+		const sourceZone = link.source.primaryZone || link.source.label;
+		const targetZone = link.target.primaryZone || link.target.label;
+
+		if (sourceZone && targetZone && !targetZone.endsWith(`.${sourceZone}`)) {
+			return true;
+		} else {
+			return false;
+		}
+	} else {
+		return null;
+	}
+}
+
+/**
  * @template T
  * @param {DeviceLink} link
  * @param {T} defaultValue
  * @param {DeviceInfoConfig<T>} compdata
+ * @param {boolean} [confirmDelegation=false] Whether to confirm that the link is a delegation before computing the property
  * @returns {T}
  */
-function computeLinkProperty(link, defaultValue, compdata) {
+function computeLinkProperty(link, defaultValue, compdata, confirmDelegation = false) {
 	if (link.kind === 'delegation' && link.source && typeof link.source === 'object') {
+		if (confirmDelegation && doesLinkCrossRegistrar(link) === true) {
+			return defaultValue; // Cross-registrar delegation, use default value
+		}
+
 		return computeNodeProperty(link.source, compdata);
 	}
 	return defaultValue;
 }
 
 const getLinkDistanceFunc = (/** @type {number} */ baseDistance) => (/** @type {DeviceLink} */ link) => {
-	let multiplier = computeLinkProperty(link, 1, LINK_LENGTH);
+	let multiplier = computeLinkProperty(link, LINK_LENGTH.DEVICE, LINK_LENGTH);
 
 	if (
 		link.kind === 'delegation' &&
@@ -159,12 +196,36 @@ const getLinkDistanceFunc = (/** @type {number} */ baseDistance) => (/** @type {
 
 		// Double distance if this delegation crosses into a different parent registrar
 		if (sourceZone && targetZone && !targetZone.endsWith(`.${sourceZone}`)) {
-			multiplier *= 2;
+			console.log(`Delegation from ${sourceZone} to ${targetZone} crosses registrar boundary!`);
+			multiplier *= 6;
 		}
 	}
 
 	return baseDistance * multiplier;
 };
+
+/**
+ * Draws a superellipse squircle centered at (cx, cy).
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} r Half-width / radius
+ * @param {number} [n=4] Squircle exponent (2 = circle, 4 = classic squircle, higher = squarer)
+ * @param {number} [steps=32] Polygon segments
+ */
+function drawSquircle(ctx, cx, cy, r, n = 4, steps = 32) {
+	const exp = 2 / n;
+	for (let i = 0; i <= steps; i++) {
+		const t = (i / steps) * 2 * Math.PI;
+		const cos = Math.cos(t);
+		const sin = Math.sin(t);
+		const x = cx + r * Math.sign(cos) * Math.pow(Math.abs(cos), exp);
+		const y = cy + r * Math.sign(sin) * Math.pow(Math.abs(sin), exp);
+		if (i === 0) ctx.moveTo(x, y);
+		else ctx.lineTo(x, y);
+	}
+	ctx.closePath();
+}
 
 /**
  * Rank zones on a device to determine which one it prefers.
@@ -273,7 +334,8 @@ function buildGraph(raw) {
 				hostnames: new Set(),
 				ptrHostnames: new Set(),
 				adminZones: new Map(),
-				color: COLORS.UNREACHABLE
+				color: COLORS.UNREACHABLE,
+				supportsAXFR: false
 			};
 			devicesById.set(id, dev);
 		}
@@ -290,7 +352,8 @@ function buildGraph(raw) {
 		const nsHost = normFqdn(zoneNode.dns);
 		const respondingIp = zoneNode.responding_ip ? normIp(zoneNode.responding_ip) : null;
 		const zoneIps = (zoneNode.ips || []).map(normIp).filter(Boolean);
-		const axfrSucceeded = Array.isArray(zoneNode.records);
+		const zoneCapability = zoneNode.capability || 'none';
+		const axfrSucceeded = zoneCapability === 'axfr';
 
 		// Prefer the IP that actually answered when resolving the device's MAC
 		const orderedIps = respondingIp
@@ -299,6 +362,7 @@ function buildGraph(raw) {
 
 		const foundMac = orderedIps.map(ip => ipToMac.get(ip)).find(Boolean) || null;
 		const nsDev = getOrCreateDevice(foundMac, nsHost || orderedIps[0] || zoneName);
+		nsDev.supportsAXFR ||= axfrSucceeded;
 
 		if (nsHost) {
 			nsDev.hostnames.add(nsHost);
@@ -435,11 +499,16 @@ function buildGraph(raw) {
 
 function drawNodeLabel(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {string} */ label, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ globalScale) {
 	if (globalScale <= LABEL_HIDE_SCALE) return;
+	const bold = globalScale >= LABEL_NORMAL_SCALE;
 	const compact = globalScale <= LABEL_COMPACT_SCALE;
-	ctx.font = `${(compact ? 8 : 12) / globalScale}px Sans-Serif`;
+	const xLarge = globalScale >= LABEL_XLARGE_SCALE;
+	ctx.font = `${(compact ? 8 : (xLarge ? 18 : 12)) / globalScale}px Sans-Serif`;
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'top';
 	ctx.fillStyle = compact ? 'rgba(220,221,222,0.75)' : '#dcddde';
+	if (bold) ctx.font = `bold ${ctx.font}`;
+	ctx.shadowBlur = 3;
+	ctx.shadowColor = 'rgba(0,0,0,1)';
 	ctx.fillText(label, x, y);
 }
 
@@ -547,18 +616,27 @@ fetch('./afxr_muppet.json')
 			.backgroundColor('#1e1e1e')
 			.nodeId('id')
 			.nodeVal((node) => computeNodeProperty(node, SIZES) / 2)
-			.linkColor(link => computeLinkProperty(link, 'rgba(220,221,222,0.45)', COLORS))
+			.linkColor(link => computeLinkProperty(link, 'rgba(220,221,222,0.45)', COLORS, true))
 			.linkDirectionalArrowLength(link => link.kind === 'delegation' ? 5 : 3)
 			.linkDirectionalArrowRelPos(1)
 			.linkDirectionalParticles(link => link.kind === 'delegation' ? 1 : 0)
-			.linkDirectionalParticleSpeed(0.0015)
+			.linkDirectionalParticleSpeed(link => computeLinkProperty(link, 0, PARTICLE_SPEED))
 			.nodeCanvasObject((node, ctx, globalScale) => {
+				const x = node.x || 0;
+				const y = node.y || 0;
 				const radius = computeNodeProperty(node, SIZES);
+
 				ctx.beginPath();
-				ctx.arc(node.x || 0, node.y || 0, radius, 0, 2 * Math.PI, false);
+				if (node.supportsAXFR) {
+					// Slight +8% scale keeps perceived visual area roughly equal to a circle of the same radius
+					drawSquircle(ctx, x, y, radius * 1.08);
+				} else {
+					ctx.arc(x, y, radius, 0, 2 * Math.PI, false);
+				}
+
 				ctx.fillStyle = node.color;
 				ctx.fill();
-				drawNodeLabel(ctx, node.label, node.x || 0, (node.y || 0) + radius + 4, globalScale);
+				drawNodeLabel(ctx, node.label, x, y + radius + 4, globalScale);
 			})
 			.onNodeHover(showNodeInfo)
 			.onNodeClick(showNodeInfo)

@@ -120,7 +120,7 @@
 				],
 				"responding_ip": "100.110.120.21",
 				"soa_mname": "ns1.best.muppet",
-				"soa_serial": 1795788677,
+				"soa_serial": 1795883824,
 				"records": [
 					{
 						"type": "NS",
@@ -140,7 +140,7 @@
 					{
 						"type": "SOA",
 						"key": "best.muppet",
-						"value": "ns1.best.muppet. kamil.best.muppet. 1795788677 3600 600 86400 300"
+						"value": "ns1.best.muppet. kamil.best.muppet. 1795883824 3600 600 86400 300"
 					},
 					{
 						"type": "A",
@@ -193,8 +193,13 @@
 						"value": "100.110.120.110"
 					},
 					{
-						"type": "A",
+						"type": "NS",
 						"key": "david.best.muppet",
+						"value": "ns1.david.best.muppet"
+					},
+					{
+						"type": "A",
+						"key": "ns1.david.best.muppet",
 						"value": "100.110.120.110"
 					},
 					{
@@ -403,14 +408,24 @@
 						"value": "100.110.120.2"
 					},
 					{
-						"type": "AAAA",
-						"key": "tony.best.muppet",
-						"value": "fd37:3877:3444::15"
+						"type": "NS",
+						"key": "tim.best.muppet",
+						"value": "ns1.tim.best.muppet"
+					},
+					{
+						"type": "A",
+						"key": "ns1.tim.best.muppet",
+						"value": "100.110.120.117"
 					},
 					{
 						"type": "A",
 						"key": "tony.best.muppet",
 						"value": "100.110.120.2"
+					},
+					{
+						"type": "AAAA",
+						"key": "tony.best.muppet",
+						"value": "fd37:3877:3444::2"
 					}
 				],
 				"subzones": [
@@ -430,7 +445,8 @@
 								"value": "ns1.alext.best.muppet. hostmaster.alext.best.muppet. 2 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "antonio.best.muppet.",
@@ -448,7 +464,8 @@
 								"value": "ns1.antonio.best.muppet. hostmaster.antonio.best.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "constantinos.best.muppet.",
@@ -466,7 +483,21 @@
 								"value": "ns1.constantinos.best.muppet. hostmaster.constantinos.best.muppet. 2 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
+					},
+					{
+						"zone": "david.best.muppet.",
+						"dns": "ns1.david.best.muppet",
+						"ips": [
+							"100.110.120.110"
+						],
+						"responding_ip": null,
+						"soa_mname": null,
+						"soa_serial": null,
+						"records": null,
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "davids.best.muppet.",
@@ -484,7 +515,8 @@
 								"value": "ns1.davids.best.muppet. hostmaster.davids.best.muppet. 2 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "elena.best.muppet.",
@@ -502,7 +534,8 @@
 								"value": "ns1.elena.best.muppet. hostmaster.elena.best.muppet. 2 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "friend.best.muppet.",
@@ -520,7 +553,8 @@
 								"value": "ns1.friend.best.muppet. hostmaster.friend.best.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "himaya.best.muppet.",
@@ -538,7 +572,8 @@
 								"value": "ns1.himaya.best.muppet. hostmaster.himaya.best.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "lily.best.muppet.",
@@ -546,11 +581,18 @@
 						"ips": [
 							"100.110.120.127"
 						],
-						"responding_ip": null,
-						"soa_mname": null,
-						"soa_serial": null,
-						"records": null,
-						"subzones": null
+						"responding_ip": "100.110.120.127",
+						"soa_mname": "ns1.lily.best.muppet",
+						"soa_serial": 1,
+						"records": [
+							{
+								"type": "SOA",
+								"key": "lily.best.muppet",
+								"value": "ns1.lily.best.muppet. hostmaster.lily.best.muppet. 1 10 10 10 10"
+							}
+						],
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "maxx.best.muppet.",
@@ -568,7 +610,8 @@
 								"value": "ns1.YOURDOMAIN. hostmaster.maxx.best.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "mihai.best.muppet.",
@@ -580,7 +623,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "mike.best.muppet.",
@@ -598,7 +642,8 @@
 								"value": "ns1.mike.best.muppet. hostmaster.mike.best.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "minh.best.muppet.",
@@ -616,7 +661,8 @@
 								"value": "ns1.minh.muppet. hostmaster.minh.muppet. 2 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "nikolaos.best.muppet.",
@@ -634,7 +680,8 @@
 								"value": "ns1.nikolaos.best.muppet. hostmaster.nikolaos.best.muppet. 2 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "nikos.best.muppet.",
@@ -652,7 +699,8 @@
 								"value": "ns1.nikos.best.muppet. hostmaster.nikos.best.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "odie.best.muppet.",
@@ -670,7 +718,8 @@
 								"value": "ns1.odie.best.muppet. hostmaster.odie.best.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "odysseas.best.muppet.",
@@ -682,7 +731,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "randomname.best.muppet.",
@@ -694,7 +744,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "sima.best.muppet.",
@@ -712,7 +763,8 @@
 								"value": "ns1.sima.best.muppet. hostmaster.sima.best.muppet. 2 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "smrdishodne.best.muppet.",
@@ -730,9 +782,30 @@
 								"value": "ns1.smrdishodne.best.muppet. hostmaster.smrdishodne.best.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
+					},
+					{
+						"zone": "tim.best.muppet.",
+						"dns": "ns1.tim.best.muppet",
+						"ips": [
+							"100.110.120.117"
+						],
+						"responding_ip": "100.110.120.117",
+						"soa_mname": "ns1.tim.best.muppet",
+						"soa_serial": 2,
+						"records": [
+							{
+								"type": "SOA",
+								"key": "tim.best.muppet",
+								"value": "ns1.tim.best.muppet. hostmaster.tim.best.muppet. 2 10 10 10 10"
+							}
+						],
+						"subzones": null,
+						"capability": "soa"
 					}
-				]
+				],
+				"capability": "axfr"
 			},
 			{
 				"zone": "bloom.muppet.",
@@ -750,7 +823,8 @@
 						"value": "ns1.bloom.muppet. hostmaster.bloom.muppet. 1 10 10 10 10"
 					}
 				],
-				"subzones": null
+				"subzones": null,
+				"capability": "soa"
 			},
 			{
 				"zone": "eloise.muppet.",
@@ -763,12 +837,58 @@
 				"soa_serial": 2,
 				"records": [
 					{
+						"type": "NS",
+						"key": "eloise.muppet",
+						"value": "ns1.eloise.muppet"
+					},
+					{
 						"type": "SOA",
 						"key": "eloise.muppet",
 						"value": "ns1.eloise.muppet. hostmaster.eloise.muppet. 2 10 10 10 10"
+					},
+					{
+						"type": "A",
+						"key": "chat.eloise.muppet",
+						"value": "100.110.120.28"
+					},
+					{
+						"type": "NS",
+						"key": "coyb.eloise.muppet",
+						"value": "ns1.coyb.eloise.muppet"
+					},
+					{
+						"type": "A",
+						"key": "ns1.coyb.eloise.muppet",
+						"value": "100.110.120.50"
+					},
+					{
+						"type": "A",
+						"key": "ns1.eloise.muppet",
+						"value": "100.110.120.28"
 					}
 				],
-				"subzones": null
+				"subzones": [
+					{
+						"zone": "coyb.eloise.muppet.",
+						"dns": "ns1.coyb.eloise.muppet",
+						"ips": [
+							"100.110.120.50"
+						],
+						"responding_ip": "100.110.120.50",
+						"soa_mname": "ns1.coyb.eloise.muppet",
+						"soa_serial": 1,
+						"records": [
+							{
+								"type": "SOA",
+								"key": "coyb.eloise.muppet",
+								"value": "ns1.coyb.eloise.muppet. hostmaster.coyb.eloise.muppet. 1 10 10 10 10"
+							}
+						],
+						"subzones": null,
+						"capability": "soa"
+					}
+				],
+				"capability": "axfr"
 			},
 			{
 				"zone": "fox.muppet.",
@@ -828,9 +948,11 @@
 								"value": "ns1.madeinheaven.fox.muppet. hostmaster.madeinheaven.fox.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					}
-				]
+				],
+				"capability": "axfr"
 			},
 			{
 				"zone": "horse.muppet.",
@@ -848,7 +970,8 @@
 						"value": "ns1.horse.muppet. hostmaster.horse.muppet. 1 10 10 10 10"
 					}
 				],
-				"subzones": null
+				"subzones": null,
+				"capability": "soa"
 			},
 			{
 				"zone": "mosasaurus.muppet.",
@@ -1078,7 +1201,8 @@
 								"value": "ns1.1000firefly.mosasaurus.muppet. hostmaster.1000firefly.mosasaurus.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "aaryan.mosasaurus.muppet.",
@@ -1096,7 +1220,8 @@
 								"value": "ns1.aaryan.mosasaurus.muppet. hostmaster.aaryan.mosasaurus.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "adrian.mosasaurus.muppet.",
@@ -1108,7 +1233,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "alexf.mosasaurus.muppet.",
@@ -1126,7 +1252,8 @@
 								"value": "ns1.alexf.mosasaurus.muppet. hostmaster.alexf.mosasaurus.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "bjorn.mosasaurus.muppet.",
@@ -1144,7 +1271,8 @@
 								"value": "ns1.bjorn.mosasaurus.muppet. hostmaster.bjorn.mosasaurus.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "fancy-pants.mosasaurus.muppet.",
@@ -1156,7 +1284,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "gintonic.mosasaurus.muppet.",
@@ -1168,7 +1297,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "hiding-spot.mosasaurus.muppet.",
@@ -1186,7 +1316,8 @@
 								"value": "ns1.hiding-spot.mosasaurus.muppet. hostmaster.hiding-spot.mosasaurus.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "jan.mosasaurus.muppet.",
@@ -1204,7 +1335,8 @@
 								"value": "ns1.jan.mosasaurus.muppet. hostmaster.jan.mosasaurus.muppet. 2 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "reindeer.mosasaurus.muppet.",
@@ -1222,7 +1354,8 @@
 								"value": "ns1.reindeer.mosasaurus.muppet. hostmaster.reindeer.mosasaurus.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "wall-wextra.mosasaurus.muppet.",
@@ -1240,7 +1373,8 @@
 								"value": "ns1.wall-wextra.mosasaurus.muppet. hostmaster.wall-wextra.mosasaurus.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "wiggly.mosasaurus.muppet.",
@@ -1258,9 +1392,11 @@
 								"value": "ns1.wiggly.mosasaurus.muppet. hostmaster.wiggly.mosasaurus.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					}
-				]
+				],
+				"capability": "axfr"
 			},
 			{
 				"zone": "pro.muppet.",
@@ -1424,7 +1560,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "borislav.pro.muppet.",
@@ -1436,7 +1573,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "capitan.pro.muppet.",
@@ -1448,7 +1586,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "hana.pro.muppet.",
@@ -1460,7 +1599,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "huzz.pro.muppet.",
@@ -1478,7 +1618,8 @@
 								"value": "ns1.huzz.pro.muppet. hostmaster.huzz.pro.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "iama.pro.muppet.",
@@ -1496,7 +1637,8 @@
 								"value": "ns1.iama.pro.muppet. hostmaster.iama.pro.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "krasi.pro.muppet.",
@@ -1508,7 +1650,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "mac.pro.muppet.",
@@ -1520,7 +1663,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "minh.pro.muppet.",
@@ -1532,7 +1676,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "orn.pro.muppet.",
@@ -1550,7 +1695,8 @@
 								"value": "ns1.orn.pro.muppet. hostmaster.orn.pro.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "yassine.pro.muppet.",
@@ -1562,7 +1708,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "yossi.pro.muppet.",
@@ -1580,9 +1727,11 @@
 								"value": "ns1.yossi.pro.muppet. hostmaster.yossi.pro.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					}
-				]
+				],
+				"capability": "axfr"
 			},
 			{
 				"zone": "tech.muppet.",
@@ -1732,7 +1881,8 @@
 								"value": "ns1.armin.tech.muppet. hostmaster.armin.tech.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "d635.tech.muppet.",
@@ -1744,7 +1894,8 @@
 						"soa_mname": null,
 						"soa_serial": null,
 						"records": null,
-						"subzones": null
+						"subzones": null,
+						"capability": "none"
 					},
 					{
 						"zone": "eagle.tech.muppet.",
@@ -1762,7 +1913,8 @@
 								"value": "ns1.eagle.tech.muppet. hostmaster.eagle.tech.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "lynx.tech.muppet.",
@@ -1780,7 +1932,8 @@
 								"value": "ns1.lynx.tech.muppet. hostmaster.lynx.tech.muppet. 2 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "matteo.tech.muppet.",
@@ -1798,7 +1951,8 @@
 								"value": "ns1.matteo.tech.muppet. hostmaster.matteo.tech.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "orange.tech.muppet.",
@@ -1816,7 +1970,8 @@
 								"value": "ns1.orange.tech.muppet. hostmaster.orange.tech.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "sean.tech.muppet.",
@@ -1834,7 +1989,8 @@
 								"value": "ns1.sean.tech.muppet. hostmaster.sean.tech.muppet. 2 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "silly.tech.muppet.",
@@ -1852,7 +2008,8 @@
 								"value": "ns1.silly.tech.muppet. hostmaster.silly.tech.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "watch.tech.muppet.",
@@ -1870,7 +2027,8 @@
 								"value": "ns1.watch.tech.muppet. hostmaster.watch.tech.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					},
 					{
 						"zone": "yellow.tech.muppet.",
@@ -1888,72 +2046,77 @@
 								"value": "ns1.yellow.tech.muppet. hostmaster.yellow.tech.muppet. 1 10 10 10 10"
 							}
 						],
-						"subzones": null
+						"subzones": null,
+						"capability": "soa"
 					}
-				]
+				],
+				"capability": "axfr"
 			}
-		]
+		],
+		"capability": "axfr"
 	},
 	"macs": {
-		"100.110.120.94": "1a:c0:d6:e0:89:0b",
-		"100.110.120.25": "42:87:38:17:43:95",
-		"100.110.120.93": "fe:14:1a:fb:45:cd",
-		"100.110.120.33": "76:c1:5a:7d:35:32",
-		"100.110.120.116": "92:1f:67:4f:ae:e5",
-		"100.110.120.174": "d2:19:39:50:60:7a",
-		"100.110.120.32": "7a:60:63:c2:6f:48",
-		"100.110.120.61": "92:f8:90:99:e9:6d",
-		"100.110.120.31": "c6:90:ce:ed:11:c6",
-		"100.110.120.91": "52:a6:eb:f2:a8:14",
-		"100.110.120.20": "a6:0b:73:5a:40:30",
-		"100.110.120.35": "a2:33:1d:e8:58:fb",
-		"100.110.120.2": "16:45:24:df:8e:fe",
-		"100.110.120.21": "da:ea:4f:d1:af:02",
-		"100.110.120.177": "8e:f6:51:5a:db:b8",
-		"100.110.120.128": "ae:e3:45:69:23:a8",
-		"100.110.120.121": "de:39:30:7e:3a:40",
-		"100.110.120.90": "0a:5f:f3:87:77:ff",
-		"100.110.120.60": "26:b6:8d:d3:20:a5",
 		"100.110.120.10": "e2:3b:95:6b:28:fc",
-		"100.110.120.18": "8a:e2:3b:45:ad:eb",
-		"100.110.120.16": "3e:57:5c:8e:63:14",
-		"100.110.120.56": "ae:42:28:8d:c5:1d",
-		"100.110.120.57": "1e:4e:03:99:c7:bc",
-		"100.110.120.179": "6a:1d:cb:37:32:ad",
-		"100.110.120.110": "52:25:dd:20:81:2a",
-		"100.110.120.182": "aa:0b:8a:bf:1b:b8",
-		"100.110.120.64": "da:d0:3b:f7:2e:1c",
-		"100.110.120.28": "0e:de:9e:85:1a:68",
-		"100.110.120.92": "7e:b5:c7:61:1f:18",
-		"100.110.120.49": "06:e4:19:6b:21:16",
-		"100.110.120.19": "b2:12:1b:e1:ac:36",
-		"100.110.120.12": "c2:d9:2a:9e:f9:90",
-		"100.110.120.1": "02:1e:b2:94:0b:09",
-		"100.110.120.55": "b6:5c:7c:2c:ea:42",
-		"100.110.120.39": "3e:19:d7:e2:e0:3c",
-		"100.110.120.17": "26:7d:a4:36:35:30",
-		"100.110.120.41": "66:5d:23:95:db:8a",
-		"100.110.120.186": "82:ef:d2:0b:46:5f",
-		"100.110.120.131": "f6:67:8b:e4:68:f3",
-		"100.110.120.37": "da:37:47:aa:96:84",
-		"100.110.120.120": "52:69:76:d4:dc:4f",
-		"100.110.120.45": "fe:d4:05:e1:05:b3",
-		"100.110.120.59": "f6:1b:36:6f:b0:06",
-		"100.110.120.112": "ea:7e:81:4a:a2:35",
-		"100.110.120.24": "da:72:c0:9b:66:86",
-		"fd37:3877:3444::15": "da:ea:4f:d1:af:02",
-		"100.110.120.40": "8a:b1:95:7a:0a:8c",
-		"100.110.120.38": "ee:bb:3e:8d:ad:49",
-		"100.110.120.70": "6e:6f:28:7e:7d:e4",
-		"100.110.120.43": "f2:98:74:43:2c:c9",
-		"100.110.120.3": "6e:5d:bc:9d:88:10",
-		"100.110.120.178": "b2:33:46:bb:50:22",
-		"100.110.120.42": "92:91:10:0b:23:82",
-		"100.110.120.127": "9e:7d:e8:78:8d:ea",
-		"100.110.120.54": "72:99:6f:f6:44:a3",
 		"100.110.120.46": "b6:56:28:86:13:73",
+		"100.110.120.50": "0e:55:f4:de:eb:d3",
+		"100.110.120.19": "b2:12:1b:e1:ac:36",
+		"100.110.120.45": "fe:d4:05:e1:05:b3",
+		"100.110.120.18": "8a:e2:3b:45:ad:eb",
+		"fd37:3877:3444::15": "da:ea:4f:d1:af:02",
+		"100.110.120.92": "7e:b5:c7:61:1f:18",
+		"100.110.120.28": "0e:de:9e:85:1a:68",
+		"100.110.120.93": "fe:14:1a:fb:45:cd",
+		"100.110.120.70": "6e:6f:28:7e:7d:e4",
+		"100.110.120.41": "66:5d:23:95:db:8a",
+		"100.110.120.12": "c2:d9:2a:9e:f9:90",
+		"100.110.120.40": "8a:b1:95:7a:0a:8c",
+		"100.110.120.116": "92:1f:67:4f:ae:e5",
+		"100.110.120.2": "16:45:24:df:8e:fe",
+		"100.110.120.110": "52:25:dd:20:81:2a",
+		"100.110.120.49": "06:e4:19:6b:21:16",
+		"100.110.120.90": "0a:5f:f3:87:77:ff",
+		"100.110.120.64": "da:d0:3b:f7:2e:1c",
+		"100.110.120.59": "f6:1b:36:6f:b0:06",
+		"100.110.120.16": "3e:57:5c:8e:63:14",
+		"100.110.120.186": "82:ef:d2:0b:46:5f",
+		"100.110.120.128": "ae:e3:45:69:23:a8",
+		"100.110.120.42": "92:91:10:0b:23:82",
 		"100.110.120.11": "5a:10:b1:fa:91:97",
+		"100.110.120.177": "8e:f6:51:5a:db:b8",
+		"100.110.120.94": "1a:c0:d6:e0:89:0b",
+		"100.110.120.121": "de:39:30:7e:3a:40",
+		"100.110.120.36": "62:c4:93:e5:38:7c",
+		"100.110.120.25": "42:87:38:17:43:95",
+		"100.110.120.37": "da:37:47:aa:96:84",
+		"100.110.120.20": "a6:0b:73:5a:40:30",
+		"100.110.120.131": "f6:67:8b:e4:68:f3",
+		"100.110.120.17": "26:7d:a4:36:35:30",
+		"100.110.120.60": "26:b6:8d:d3:20:a5",
+		"100.110.120.127": "9e:7d:e8:78:8d:ea",
+		"100.110.120.117": "ba:38:3b:77:3e:cd",
+		"100.110.120.32": "7a:60:63:c2:6f:48",
+		"100.110.120.56": "ae:42:28:8d:c5:1d",
+		"100.110.120.91": "52:a6:eb:f2:a8:14",
+		"100.110.120.174": "d2:19:39:50:60:7a",
+		"100.110.120.182": "aa:0b:8a:bf:1b:b8",
+		"100.110.120.178": "b2:33:46:bb:50:22",
+		"100.110.120.3": "6e:5d:bc:9d:88:10",
 		"100.110.120.114": "ee:5f:c2:42:9b:3d",
-		"100.110.120.36": "62:c4:93:e5:38:7c"
+		"100.110.120.24": "da:72:c0:9b:66:86",
+		"100.110.120.35": "a2:33:1d:e8:58:fb",
+		"100.110.120.112": "ea:7e:81:4a:a2:35",
+		"100.110.120.55": "b6:5c:7c:2c:ea:42",
+		"100.110.120.54": "72:99:6f:f6:44:a3",
+		"100.110.120.43": "f2:98:74:43:2c:c9",
+		"100.110.120.31": "c6:90:ce:ed:11:c6",
+		"100.110.120.179": "6a:1d:cb:37:32:ad",
+		"100.110.120.38": "ee:bb:3e:8d:ad:49",
+		"100.110.120.33": "76:c1:5a:7d:35:32",
+		"100.110.120.39": "3e:19:d7:e2:e0:3c",
+		"100.110.120.1": "02:1e:b2:94:0b:09",
+		"100.110.120.120": "52:69:76:d4:dc:4f",
+		"100.110.120.61": "92:f8:90:99:e9:6d",
+		"100.110.120.57": "1e:4e:03:99:c7:bc",
+		"100.110.120.21": "da:ea:4f:d1:af:02"
 	}
 }
