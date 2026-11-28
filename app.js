@@ -707,3 +707,24 @@ fetch('./afxr_muppet.json')
 	.catch(err => {
 		console.error('Failed to load afxr_muppet.json:', err);
 	});
+
+// handle small-ish screens
+(() => {
+	const isSmallScreen = window.matchMedia('(max-width: 900px)').matches;
+	if (!isSmallScreen) return;
+
+	/** @type {NodeListOf<HTMLDetailsElement>} */
+	const detailsToHide = document.querySelectorAll('details.default-hide-when-small');
+	for (const summary of detailsToHide) {
+		summary.open = false;
+	}
+
+	const isTinyScreen = window.matchMedia('(max-width: 550px)').matches;
+	if (!isTinyScreen) return;
+	
+	/** @type {NodeListOf<HTMLDetailsElement>} */
+	const tinyDetailsToHide = document.querySelectorAll('details.default-hide-when-tiny');
+	for (const summary of tinyDetailsToHide) {
+		summary.open = false;
+	}
+})();

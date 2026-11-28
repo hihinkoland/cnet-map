@@ -16,13 +16,15 @@
 	  border: 1px solid #363636; width: 225px; font-size: 13px;
 	  max-height: calc(100vh - 32px); overflow-y: auto;
 	}
-	#controls h3 { margin: 0 0 8px; font-size: 15px; }
+	#controls .header { margin: 0; font-size: 15px; font-weight: bold; }
 	#controls label { display: block; margin-top: 10px; }
 	#controls input[type="range"] { width: 100%; }
 
 	.legend { margin-top: 14px; padding-top: 10px; border-top: 1px solid #363636; }
 	.legend-item { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 12px; }
 	.swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+	.swatch.xl { width: 16px; height: 16px; }
+	.swatch.squircle { border-radius: 25%; corner-shape: squircle; }
 
 	#node-info {
 	  position: fixed; top: 16px; right: 16px; z-index: 11;
@@ -47,31 +49,37 @@
   </style>
 </head>
 <body>
-  <div id="controls">
-	<h3>Physics Controls</h3>
-	<label>Repel Force: <span id="repelVal">-200</span>
-	  <input type="range" id="repel" min="0" max="1000" step="any" value="200">
-	</label>
-	<label>Link Strength: <span id="linkStrengthVal">0.3</span>
-	  <input type="range" id="linkStrength" min="0" max="2" step="0.01" value="0.3">
-	</label>
-	<label>Link Distance: <span id="distVal">20</span>
-	  <input type="range" id="dist" min="10" max="500" value="20">
-	</label>
-	<label>Center Gravity: <span id="centerVal">0.01</span>
-	  <input type="range" id="center" min="0" max=".5" step="any" value="0.03">
-	</label>
+	<div id="controls">
+		<details class="default-hide-when-tiny" open>
+		  <summary class="header">Physics Controls</summary>
+		  <label>Repel Force: <span id="repelVal">-200</span>
+			<input type="range" id="repel" min="0" max="1000" step="any" value="200">
+		  </label>
+		  <label>Link Strength: <span id="linkStrengthVal">0.3</span>
+			<input type="range" id="linkStrength" min="0" max="2" step="0.01" value="0.3">
+		  </label>
+		  <label>Link Distance: <span id="distVal">20</span>
+			<input type="range" id="dist" min="10" max="500" value="20">
+		  </label>
+		  <label>Center Gravity: <span id="centerVal">0.01</span>
+			<input type="range" id="center" min="0" max=".5" step="any" value="0.03">
+		  </label>
+	  
+		</details>
+		<details class="legend default-hide-when-small" open>
+		  <summary class="info-label">Icon legend</summary>
+		  <div class="legend-item"><span class="swatch" style="background:#ff2222"></span>Root Zone NS</div>
+		  <div class="legend-item"><span class="swatch" style="background:#c4a114"></span>2LD NS</div>
+		  <div class="legend-item"><span class="swatch" style="background:#22c55e"></span>3LD NS</div>
+		  <div class="legend-item"><span class="swatch" style="background:#14b8a6"></span>4LD+ NS</div>
+		  <div class="legend-item"><span class="swatch" style="background:#a855f7"></span>Device <i>(Reachable)</i></div>
+		  <div class="legend-item"><span class="swatch" style="background:#757575"></span>Unreachable <i>(Not online during scan)</i></div>
+		  <br>
+		  <div class="legend-item"><span class="swatch xl squircle" style="background:#979797"></span>Supports AXFR</div>
+		  <div class="legend-item"><span class="swatch xl" style="background:#979797"></span>No AXFR or not a NS</div>
+		</details>
 
-	<details class="legend">
-	  <summary class="info-label">Device Roles</summary>
-	  <div class="legend-item"><span class="swatch" style="background:#ff2222"></span>Root Zone NS</div>
-	  <div class="legend-item"><span class="swatch" style="background:#facc15"></span>2LD NS</div>
-	  <div class="legend-item"><span class="swatch" style="background:#22c55e"></span>3LD NS</div>
-	  <div class="legend-item"><span class="swatch" style="background:#14b8a6"></span>4LD+ NS</div>
-	  <div class="legend-item"><span class="swatch" style="background:#a855f7"></span>Device (Reachable)</div>
-	  <div class="legend-item"><span class="swatch" style="background:#757575"></span>Unreachable (No MAC)</div>
-	</details>
-  </div>
+	</div>
 
   <aside id="node-info" aria-live="polite" hidden>
 	<h2 id="node-info-name"></h2>
