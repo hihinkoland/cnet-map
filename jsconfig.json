@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "checkJs": true
+  },
+  "include": [
+    "types/**/*.d.ts",
+    "**/*.js",
+    "**/*.html"
+  ]
+}
