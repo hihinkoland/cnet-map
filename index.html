@@ -26,6 +26,19 @@
 	.swatch.xl { width: 16px; height: 16px; }
 	.swatch.squircle { border-radius: 25%; corner-shape: squircle; }
 
+	.arrow {
+		width: 20px; height: 20px;
+		/* -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 10 10'> <path d='M0 0 L0 10 L10 10' fill='black' /></svg>") center / 100% 100% no-repeat; */
+		mask: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><path fill='black' d='M0,47 L0,53 L60,53 L50,80 L100,50 L50,20 L60,47'></path></svg>") center / 100% 100% no-repeat;
+	}
+	
+	.arrow-dotted {
+		/* M0,47 L0,53 L60,53 L50,80 L100,50 L50,20 L60,47 Z M 30,40 Q 40,40 40,50 Q 40,60 30,60 Q 20,60 20,50 Q 20,40 30,40 Z */
+		/* M0,47 L0,53 L60,53 L50,80 L100,50 L50,20 L60,47 Z M 30,35 Q 45,35 45,50 Q 45,65 30,65 Q 15,65 15,50 Q 15,35 30,35 Z */
+		/* M0,47 L0,53 L60,53 L50,80 L100,50 L50,20 L60,47 Z M 30,30 Q 50,30 50,50 Q 50,70 30,70 Q 10,70 10,50 Q 10,30 30,30 Z */
+		mask: url("data:image/svg+xml;utf8,<svg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'><path fill='black' d='M0,47 L0,53 L60,53 L50,80 L100,50 L50,20 L60,47 Z'></path><path d='M 30,35 Q 45,35 45,50 Q 45,65 30,65 Q 15,65 15,50 Q 15,35 30,35 Z'></path></svg>")
+	}
+
 	#node-info {
 	  position: fixed; top: 16px; right: 16px; z-index: 11;
 	  box-sizing: border-box; width: min(340px, calc(100vw - 32px));
@@ -78,8 +91,12 @@
 			<div class="legend-item"><span class="swatch" style="background:#a855f7"></span>Device <i>(Reachable)</i></div>
 			<div class="legend-item"><span class="swatch" style="background:#757575"></span>Unreachable <i>(Not online during scan)</i></div>
 			<br>
-			<div class="legend-item"><span class="swatch xl squircle" style="background:#979797"></span>Supports AXFR</div>
-			<div class="legend-item"><span class="swatch xl" style="background:#979797"></span>No AXFR or not a NS</div>
+			<div class="legend-item"><span class="arrow arrow-dotted" style="background: linear-gradient(to right, #ff2222 10%, #c4a114 40%, #c4a114 60%, #22c55e 90%, #14b8a6 100%)"></span><span>Active delegated subnode (<b>NS</b>)</span></div>
+			<div class="legend-item"><span class="arrow arrow-dotted" style="background: #757575"></span><span>Alias delegation (<b>NS</b> no-confirm)</span></div>
+			<div class="legend-item"><span class="arrow" style="background: linear-gradient(to right, #a855f7, #757575 70%)"></span><span>Plain <i><b>A</b>/<b>AAAA</b>/<b>...</b></i> record</span></div>
+			<br>
+			<div class="legend-item"><span class="swatch xl squircle" style="background:#9f9f9f"></span>Supports AXFR</div>
+			<div class="legend-item"><span class="swatch xl" style="background:#9f9f9f"></span>No AXFR or not a NS</div>
 			<br>
 			<span class="gary">?&gt; <a href="https://en.wikipedia.org/wiki/DNS_zone_transfer" class="knowledge">Wikipedia: <b>AXFR</b> <i>(listing all records)</i></a></span>
 		</details>

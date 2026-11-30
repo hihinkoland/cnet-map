@@ -25,11 +25,13 @@
  * @property {number} [x]
  * @property {number} [y]
  * @property {boolean} supportsAXFR
+ * @property {boolean} reacheable
  */
 
 /**
  * @typedef {import('./types/force-graph').LinkObject<DeviceNode> & {
- *   kind: 'delegation' | 'member'
+ *   kind: 'delegation' | 'member',
+ *   reacheable: boolean
  * }} DeviceLink
  */
 
@@ -71,7 +73,7 @@ const LINK_LENGTH = {
 	TLD3: 0.75,
 	TLD4_PLUS: 0.75,
 	DEVICE: 4.0,
-	UNREACHABLE: 2.0
+	UNREACHABLE: 4.0
 };
 const CROSS_REGISTRAR_DELEGATION_MULTIPLIER = 7.0; // Increase distance for cross-registrar delegations
 
@@ -171,15 +173,28 @@ function doesLinkCrossRegistrar(link) {
  * @param {T} defaultValue
  * @param {DeviceInfoConfig<T>} compdata
  * @param {boolean} [confirmDelegation=false] Whether to confirm that the link is a delegation before computing the property
+ * @param {((valu: T) => T)?} [modifyUnreacheableDelegate=null] Optional function to modify the value for unreachable delegation links
  * @returns {T}
  */
-function computeLinkProperty(link, defaultValue, compdata, confirmDelegation = false) {
+function computeLinkProperty(link, defaultValue, compdata, confirmDelegation = false, modifyUnreacheableDelegate = null) {
+	const targetReacheable = link.target && typeof link.target === 'object' ? link.target.reacheable : true;
 	if (link.kind === 'delegation' && link.source && typeof link.source === 'object') {
 		if (confirmDelegation && doesLinkCrossRegistrar(link) === true) {
 			return defaultValue; // Cross-registrar delegation, use default value
 		}
 
-		return computeNodeProperty(link.source, compdata);
+		const valu = computeNodeProperty(link.source, compdata);
+		if (!(link.reacheable && targetReacheable) && modifyUnreacheableDelegate) {
+			return modifyUnreacheableDelegate(valu);
+		} else {
+			return valu;
+		}
+	} else if (link.kind === 'member') {
+		if (link.reacheable && targetReacheable) {
+			return compdata.DEVICE;
+		} else {
+			return compdata.UNREACHABLE;
+		}
 	}
 	return defaultValue;
 }
@@ -336,7 +351,8 @@ function buildGraph(raw) {
 				ptrHostnames: new Set(),
 				adminZones: new Map(),
 				color: COLORS.UNREACHABLE,
-				supportsAXFR: false
+				supportsAXFR: false,
+				reacheable: Boolean(mac)
 			};
 			devicesById.set(id, dev);
 		}
@@ -470,14 +486,14 @@ function buildGraph(raw) {
 	}
 
 	// Build links
-	/** @type {Map<string, { source: string, target: string, kind: 'delegation' | 'member' }>} */
+	/** @type {Map<string, { source: string, target: string, kind: 'delegation' | 'member', reacheable: boolean }>} */
 	const linkMap = new Map();
 
 	for (const del of rawDelegations) {
 		const srcId = zoneToDeviceId.get(del.sourceZone);
 		const dstId = zoneToDeviceId.get(del.targetZone) || hostnameToDeviceId.get(del.targetNsHost);
 		if (srcId && dstId && srcId !== dstId) {
-			linkMap.set(`${srcId}->${dstId}`, { source: srcId, target: dstId, kind: 'delegation' });
+			linkMap.set(`${srcId}->${dstId}`, { source: srcId, target: dstId, kind: 'delegation', reacheable: Boolean(zoneToDeviceId.get(del.targetZone) || hostnameToDeviceId.get(del.targetNsHost))});
 		}
 	}
 
@@ -487,7 +503,7 @@ function buildGraph(raw) {
 		if (nsId && devId && nsId !== devId) {
 			const edgeKey = `${nsId}->${devId}`;
 			if (!linkMap.has(edgeKey)) {
-				linkMap.set(edgeKey, { source: nsId, target: devId, kind: 'member' });
+				linkMap.set(edgeKey, { source: nsId, target: devId, kind: 'member', reacheable: Boolean(ipToDeviceId.get(ip) || hostnameToDeviceId.get(host))});
 			}
 		}
 	}
@@ -618,6 +634,7 @@ fetch('./afxr_muppet.json')
 			.nodeId('id')
 			.nodeVal((node) => computeNodeProperty(node, SIZES) / 2)
 			.linkColor(link => computeLinkProperty(link, 'rgba(220,221,222,0.45)', COLORS, true))
+			.linkWidth(link => (1.4 ** computeLinkProperty(link, 1, SIZES, true, (x) => x/4)) / 3)
 			.linkDirectionalArrowLength(link => link.kind === 'delegation' ? 5 : 3)
 			.linkDirectionalArrowRelPos(1)
 			.linkDirectionalParticles(link => link.kind === 'delegation' ? 1 : 0)
