@@ -15,7 +15,7 @@
  * @typedef {Object} DeviceNode
  * @property {string} id
  * @property {string} label
- * @property {string | null} primaryZone
+ * @property {Array<string>} primaryZones
  * @property {string | null} mac
  * @property {Set<string>} ips
  * @property {Set<string>} hostnames
@@ -31,7 +31,8 @@
 /**
  * @typedef {import('./types/force-graph').LinkObject<DeviceNode> & {
  *   kind: 'delegation' | 'member',
- *   reacheable: boolean
+ *   reacheable: boolean,
+ *   authoritative: boolean
  * }} DeviceLink
  */
 
@@ -154,14 +155,17 @@ function computeNodeProperty(dev, cdata) {
  */
 function doesLinkCrossRegistrar(link) {
 	if (link.source && typeof link.source === 'object' && link.target && typeof link.target === 'object') {
-		const sourceZone = link.source.primaryZone || link.source.label;
-		const targetZone = link.target.primaryZone || link.target.label;
+		const sourceZones = link.source.primaryZones || [link.source.label];
+		const targetZones = link.target.primaryZones || [link.target.label];
 
-		if (sourceZone && targetZone && !targetZone.endsWith(`.${sourceZone}`)) {
-			return true;
-		} else {
-			return false;
+		for (const sourceZone of sourceZones) {
+			for (const targetZone of targetZones) {
+				if (targetZone.endsWith(`.${sourceZone}`)) {
+					return false;
+				}
+			}
 		}
+		return true;
 	} else {
 		return null;
 	}
@@ -179,7 +183,7 @@ function doesLinkCrossRegistrar(link) {
 function computeLinkProperty(link, defaultValue, compdata, confirmDelegation = false, modifyUnreacheableDelegate = null) {
 	const targetReacheable = link.target && typeof link.target === 'object' ? link.target.reacheable : true;
 	if (link.kind === 'delegation' && link.source && typeof link.source === 'object') {
-		if (confirmDelegation && doesLinkCrossRegistrar(link) === true) {
+		if (confirmDelegation && (doesLinkCrossRegistrar(link) === true || !link.authoritative)) {
 			return defaultValue; // Cross-registrar delegation, use default value
 		}
 
@@ -207,12 +211,11 @@ const getLinkDistanceFunc = (/** @type {number} */ baseDistance) => (/** @type {
 		link.source && typeof link.source === 'object' &&
 		link.target && typeof link.target === 'object'
 	) {
-		const sourceZone = link.source.primaryZone || link.source.label;
-		const targetZone = link.target.primaryZone || link.target.label;
+		const doesCrossRegistrar = doesLinkCrossRegistrar(link);
 
 		// Double distance if this delegation crosses into a different parent registrar
-		if (sourceZone && targetZone && !targetZone.endsWith(`.${sourceZone}`)) {
-			console.log(`Delegation from ${sourceZone} to ${targetZone} crosses registrar boundary!`);
+		if (doesCrossRegistrar === true) {
+			console.log(`Delegation from ${link.source.label} to ${link.target.label} crosses registrar boundary!`);
 			multiplier *= CROSS_REGISTRAR_DELEGATION_MULTIPLIER; // Increase distance for cross-registrar delegations
 		}
 	}
@@ -248,11 +251,11 @@ function drawSquircle(ctx, cx, cy, r, n = 4, steps = 32) {
  * Zones with AXFR/SOA data are preferred over zones without records,
  * but zones without records still remain valid fallback candidates.
  * @param {DeviceNode} dev
- * @returns {ZoneMeta | null}
+ * @returns {Array<ZoneMeta>}
  */
-function getPreferredZone(dev) {
+function getPreferredZones(dev, filterInactiveIfPossible = true) {
 	const zones = [...dev.adminZones.values()];
-	if (zones.length === 0) return null;
+	if (zones.length === 0) return [];
 
 	const ptrList = [...dev.ptrHostnames];
 
@@ -288,7 +291,11 @@ function getPreferredZone(dev) {
 		return a.zone.localeCompare(b.zone);
 	});
 
-	return zones[0];
+	if (filterInactiveIfPossible && zones.some(z => Boolean(z.soaMname))) {
+		return zones.filter(z => Boolean(z.soaMname));
+	}
+
+	return zones;
 }
 
 /**
@@ -344,7 +351,7 @@ function buildGraph(raw) {
 			dev = {
 				id,
 				label: fallbackKey,
-				primaryZone: null,
+				primaryZones: [],
 				mac,
 				ips: new Set(),
 				hostnames: new Set(),
@@ -468,11 +475,11 @@ function buildGraph(raw) {
 
 	// Finalize primaryZone, labels, and colors
 	for (const dev of devicesById.values()) {
-		const preferredZoneMeta = getPreferredZone(dev);
-		dev.primaryZone = preferredZoneMeta?.zone ?? null;
+		const preferredZoneMeta = getPreferredZones(dev);
+		dev.primaryZones = preferredZoneMeta.map(z => z.zone);
 
 		const preferredHost = getPreferredHostname(dev.hostnames);
-		dev.label = dev.primaryZone || preferredHost || [...dev.ips][0] || dev.id;
+		dev.label = dev.primaryZones[0] || preferredHost || [...dev.ips][0] || dev.id;
 		dev.color = computeNodeProperty(dev, COLORS);
 	}
 
@@ -486,14 +493,29 @@ function buildGraph(raw) {
 	}
 
 	// Build links
-	/** @type {Map<string, { source: string, target: string, kind: 'delegation' | 'member', reacheable: boolean }>} */
+	/** @type {Map<string, { source: string, target: string, kind: 'delegation' | 'member', reacheable: boolean, authoritative: boolean }>} */
 	const linkMap = new Map();
 
 	for (const del of rawDelegations) {
 		const srcId = zoneToDeviceId.get(del.sourceZone);
 		const dstId = zoneToDeviceId.get(del.targetZone) || hostnameToDeviceId.get(del.targetNsHost);
 		if (srcId && dstId && srcId !== dstId) {
-			linkMap.set(`${srcId}->${dstId}`, { source: srcId, target: dstId, kind: 'delegation', reacheable: Boolean(zoneToDeviceId.get(del.targetZone) || hostnameToDeviceId.get(del.targetNsHost))});
+			const dstDev = devicesById.get(dstId);
+			const zoneMeta = dstDev?.adminZones.get(del.targetZone);
+			const isAuthoritative = Boolean(
+				zoneMeta && (zoneMeta.axfrSucceeded || zoneMeta.soaMname || zoneMeta.soaSerial !== null)
+			);
+
+			const edgeKey = `${srcId}->${dstId}`;
+			const prev = linkMap.get(edgeKey);
+			linkMap.set(edgeKey, {
+				source: srcId,
+				target: dstId,
+				kind: 'delegation',
+				reacheable: Boolean(dstDev?.reacheable),
+				// If multiple zones are delegated between the same two servers, treat as authoritative if any succeeded
+				authoritative: (prev?.authoritative ?? false) || isAuthoritative
+			});
 		}
 	}
 
@@ -503,7 +525,7 @@ function buildGraph(raw) {
 		if (nsId && devId && nsId !== devId) {
 			const edgeKey = `${nsId}->${devId}`;
 			if (!linkMap.has(edgeKey)) {
-				linkMap.set(edgeKey, { source: nsId, target: devId, kind: 'member', reacheable: Boolean(ipToDeviceId.get(ip) || hostnameToDeviceId.get(host))});
+				linkMap.set(edgeKey, { source: nsId, target: devId, kind: 'member', reacheable: Boolean(ipToDeviceId.get(ip) || hostnameToDeviceId.get(host)), authoritative: true });
 			}
 		}
 	}
@@ -588,9 +610,9 @@ fetch('./afxr_muppet.json')
 
 			if (node.adminZones.size > 0) {
 				const zones = [...node.adminZones.values()]
-					.sort((a, b) => (a.zone === node.primaryZone ? -1 : b.zone === node.primaryZone ? 1 : a.depth - b.depth))
+					.sort((a, b) => (node.primaryZones.includes(a.zone) ? -1 : node.primaryZones.includes(b.zone) ? 1 : a.depth - b.depth))
 					.map(z => {
-						const star = z.zone === node.primaryZone ? '★ ' : '';
+						const star = node.primaryZones.includes(z.zone) ? '★ ' : '';
 						const meta = [
 							`L${z.depth}`,
 							z.axfrSucceeded ? `${z.recordCount} rec` : 'no AXFR',
@@ -633,8 +655,8 @@ fetch('./afxr_muppet.json')
 			.backgroundColor('#1e1e1e')
 			.nodeId('id')
 			.nodeVal((node) => computeNodeProperty(node, SIZES) / 2)
-			.linkColor(link => computeLinkProperty(link, 'rgba(220,221,222,0.45)', COLORS, true))
-			.linkWidth(link => (1.4 ** computeLinkProperty(link, 1, SIZES, true, (x) => x/4)) / 3)
+			.linkColor(link => computeLinkProperty(link, 'rgba(220,221,222,0.85)', COLORS, true))
+			.linkWidth(link => (1.4 ** computeLinkProperty(link, 1, SIZES, true, (x) => x/8)) / 3)
 			.linkDirectionalArrowLength(link => link.kind === 'delegation' ? 5 : 3)
 			.linkDirectionalArrowRelPos(1)
 			.linkDirectionalParticles(link => link.kind === 'delegation' ? 1 : 0)
